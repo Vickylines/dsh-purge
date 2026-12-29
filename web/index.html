@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="{{POLICY}}">
+  <meta name="color-scheme" content="light">
+  <title>交付文件核对台</title>
+  <style>{{CSS}}</style>
+</head>
+<body>
+<header class="mast">
+  <div class="brand">
+    <svg width="52" height="48" viewBox="0 0 52 48" fill="none" aria-hidden="true">
+      <path d="M4 9a4 4 0 0 1 4-4h11l4 5h21a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z" fill="#b6efdb" stroke="#0b5952" stroke-width="2.3"/>
+      <path d="M4 20a4 4 0 0 1 4-4h36a4 4 0 0 1 4 4v18a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z" fill="#0b5952"/>
+      <path d="m19 29 5 5 10-11" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div>
+      <h1>交付文件核对台</h1>
+      <p id="tagline">文件留在本机，按内容逐份比对。</p>
+    </div>
+  </div>
+  <nav aria-label="核对工具">
+    <button id="demo" class="flat" type="button">打开示例</button>
+    <button id="resume" class="flat" type="button">恢复进度</button>
+    <button id="clear" class="flat" type="button" disabled>清空</button>
+  </nav>
+</header>
+<main>
+  <div id="error" role="alert"></div>
+  <div id="loading" hidden>
+    <span id="task-label"></span><progress id="progress" aria-labelledby="task-label"></progress>
+    <button type="button" id="cancel">取消读取</button>
+  </div>
+  <button type="button" id="source-switch" aria-expanded="false" aria-controls="sources" hidden></button>
+  <div class="sources" id="sources">
+    <section class="source" id="left" aria-labelledby="left-title">
+      <div class="source-head"><h2 id="left-title">交付前</h2><button class="save-list link" disabled>下载清单</button></div>
+      <div class="source-info"></div>
+      <div class="pick">
+        <button class="folder">选择文件夹</button><button class="files">选文件</button><button class="load-list">打开清单</button>
+      </div>
+      <button type="button" id="use-supplied" class="link" hidden>使用随附清单</button>
+      <input hidden type="file" class="folder-input" multiple webkitdirectory>
+      <input hidden type="file" class="files-input" multiple>
+      <input hidden type="file" class="list-input" accept=".json,application/json">
+    </section>
+    <button id="swap" type="button" aria-label="交换交付前和收到后" title="交换两份清单" disabled>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 8h17l-4-4m5 12H4l4 4"/>
+      </svg>
+    </button>
+    <section class="source" id="right" aria-labelledby="right-title">
+      <div class="source-head"><h2 id="right-title">收到后</h2><button class="save-list link" disabled>下载清单</button></div>
+      <div class="source-info"></div>
+      <div class="pick">
+        <button class="folder">选择文件夹</button><button class="files">选文件</button><button class="load-list">打开清单</button>
+      </div>
+      <input hidden type="file" class="folder-input" multiple webkitdirectory>
+      <input hidden type="file" class="files-input" multiple>
+      <input hidden type="file" class="list-input" accept=".json,application/json">
+    </section>
+  </div>
+  <input id="review-file" type="file" accept=".json,application/json" hidden>
+  <section id="start">
+    <div>
+      <h2>两份目录，一张差异清单</h2>
+      <p>先选交付前的文件夹，再选收到的版本。也可以由一方下载清单，另一方打开后与本机文件核对。</p>
+      <button type="button" id="example" class="primary">试一试滨海手册样例</button>
+    </div>
+    <svg width="340" height="176" viewBox="0 0 340 176" fill="none" aria-hidden="true">
+      <rect x="9" y="8" width="110" height="160" rx="8" fill="#edf6f3" stroke="#b9d6cf"/>
+      <rect x="221" y="8" width="110" height="160" rx="8" fill="#edf6f3" stroke="#b9d6cf"/>
+      <g stroke="#97bdb4" stroke-width="7" stroke-linecap="round">
+        <path d="M29 35h55M29 70h70M29 105h43M29 140h60M241 35h55M241 70h43M241 105h70M241 140h67"/>
+      </g>
+      <g stroke="#116e60" stroke-width="7" stroke-linecap="round">
+        <path d="M29 70h70M241 105h70M29 105h43M241 70h43"/>
+      </g>
+      <g stroke="#116e60" stroke-width="2.5" stroke-linecap="round">
+        <path d="M103 35h134M112 70c60 0 57 35 112 35M91 105c76 0 80-35 135-35"/>
+      </g>
+      <path d="M103 140h124" stroke="#8c5614" stroke-dasharray="5 5" stroke-width="2"/>
+      <circle cx="170" cy="140" r="11" fill="#fff4e5" stroke="#8c5614"/>
+      <path d="M166 137h8m-8 6h8" stroke="#8c5614" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+  </section>
+  <section id="report" aria-labelledby="summary" hidden>
+    <div class="overview">
+      <div><h2 id="summary" tabindex="-1"></h2><p id="subtitle"></p></div>
+      <div class="reports" hidden>
+        <button type="button" id="save">保存进度</button>
+        <button type="button" id="export" class="primary">导出报告</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div id="filters" role="group" aria-label="变化类型"></div>
+      <div class="filter-controls">
+        <label class="check" id="pending-label"><input id="pending" type="checkbox">只看剩余</label>
+        <input id="query" type="search" placeholder="查路径或摘要" aria-label="查路径或摘要" spellcheck="false" autocomplete="off">
+      </div>
+    </div>
+    <p class="sr" id="live-count" role="status"></p>
+    <div class="columns" aria-hidden="true"><span>变化</span><span>文件</span><span>交付前</span><span>收到后</span><span>复核</span></div>
+    <div class="list-head" aria-hidden="true"><span></span><span>相对路径</span><span>大小</span><span>SHA-256 前 12 位</span></div>
+    <ul id="rows" aria-label="文件列表"></ul>
+    <p id="empty" hidden></p>
+    <div class="paging">
+      <span id="counter"></span>
+      <div id="pager"><button id="prev" type="button">上一页</button><button id="next" type="button">下一页</button></div>
+    </div>
+  </section>
+  <pre id="paper"></pre>
+  <div id="message" role="status"></div>
+</main>
+<footer>
+  <details id="explain">
+    <summary>核对方式与隐私</summary>
+    <p>先看相对路径，再对照字节数和 SHA-256。剩余文件中，内容相同且只有一对时记为路径变化。相同内容对应多份文件时，展开记录可查看可能的对应项。</p>
+    <p>文件夹比较包含子目录。单选多份文件时，只能按文件名核对。清单记录相对路径、字节数和摘要。进度文件还包含两份清单与核对标记。报告默认隐藏路径和摘要。</p>
+    <p>核对范围是常规文件，空目录、权限和时间戳不参与比较。生成清单时略过常见凭据、本机配置、依赖和缓存。请对照随附说明，了解完整过滤范围。</p>
+    <p>发送清单时请选用可信渠道。若需确认发布者身份，请另行核对发布签名。</p>
+    <details><summary>第三方软件许可</summary><p>@noble/hashes</p><pre>{{LICENSE}}</pre></details>
+  </details>
+  <p>清单和进度文件包含相对路径，请妥善保管。</p>
+</footer>
+<dialog id="confirm" aria-labelledby="question">
+  <h2 id="question"></h2>
+  <p id="consequence"></p>
+  <div class="actions"><button id="no" type="button" autofocus>返回</button><button class="primary" id="yes" type="button">继续</button></div>
+</dialog>
+<dialog id="report-dialog" aria-labelledby="export-title">
+  <h2 id="export-title">导出核对报告</h2>
+  <pre id="abstract"></pre>
+  <label class="check"><input id="names" type="checkbox">在 CSV 中加入相对路径和完整摘要</label>
+  <p>CSV 包含全部记录与复核状态。摘要只包含数量和字节数。</p>
+  <textarea id="manual-copy" aria-label="手动复制摘要" rows="5" readonly hidden></textarea>
+  <p id="copy-status" role="status"></p>
+  <div class="actions">
+    <button id="close" type="button" autofocus>返回</button>
+    <button id="copy" type="button">复制摘要</button>
+    <button id="csv" type="button" class="primary">下载 CSV</button>
+  </div>
+</dialog>
+<script>{{SCRIPT}}</script>
+</body>
+</html>

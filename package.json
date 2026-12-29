@@ -1,0 +1,23 @@
+{
+  "name": "handoff-check",
+  "version": "1.0.0",
+  "private": true,
+  "description": "在本机对照交付前后的文件，生成可继续复核的差异清单。",
+  "type": "module",
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "npm run build && npm test",
+    "browser": "node tests/browser.mjs",
+    "sample": "node tools/sample.mjs",
+    "inventory": "node cli.mjs"
+  },
+  "devDependencies": {
+    "@noble/hashes": "2.5.1",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.63.0"
+  }
+}
