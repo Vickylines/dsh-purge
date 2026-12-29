@@ -1,24 +1,8 @@
 import { statuses } from "../src/files.mjs";
 import { size } from "../src/view.mjs";
 
-const el = (type, className, text = "") => {
-  const node = document.createElement(type);
-  node.className = className;
-  node.textContent = text;
-  return node;
-};
-const labeled = (label, value) => {
-  const span = el("span", "number", value);
-  span.prepend(el("span", "accessible", label));
-  return span;
-};
-
-function fileInfo(title, file) {
-  const group = el("div", "file-info");
-  group.append(el("h3", "", title + "  " + file.bytes.toLocaleString("zh-CN") + " 字节"));
-  group.append(el("bdi", "path", file.path), el("code", "hash", file.sha256));
-  return group;
-}
+import { el, labeled, fileInfo } from "./elements.mjs";
+import { eventLine, eventDetail } from "./round-rows.mjs";
 
 function explain(row) {
   if (row.status === "moved") return "两侧各有一份相同内容。文件位置或名称发生变化。";
@@ -52,13 +36,8 @@ function detail(row, onGroup) {
   return panel;
 }
 
-export function fileRow(row, state, { onGroup, onReview }) {
-  const { number, status, before, after } = row;
-  const item = el("li", "record " + status);
-  const lines = el("div", "record-head");
-  const toggle = el("button", "record-toggle");
-  toggle.type = "button";
-  toggle.id = "row-" + number;
+function fileLine(toggle, row) {
+  const { status, before, after } = row;
   const statusCell = el("span", "kind", statuses[status]);
   statusCell.setAttribute("data-kind", status);
   const title = el("span", "names");
@@ -79,6 +58,17 @@ export function fileRow(row, state, { onGroup, onReview }) {
       labeled("交付前 ", before ? size(before.bytes) : "—"),
       labeled("收到后 ", after ? size(after.bytes) : "—"));
   }
+}
+
+export function fileRow(row, state, { onGroup, onReview }) {
+  const { number, status, before, after } = row;
+  const item = el("li", "record " + (row.event?.stage ?? status));
+  const lines = el("div", "record-head");
+  const toggle = el("button", "record-toggle");
+  toggle.type = "button";
+  toggle.id = "row-" + number;
+  if (row.event) eventLine(toggle, row.event);
+  else fileLine(toggle, row);
   lines.append(toggle);
   item.append(lines);
   let panel;
@@ -86,7 +76,7 @@ export function fileRow(row, state, { onGroup, onReview }) {
     toggle.setAttribute("aria-expanded", String(open));
     if (open) {
       state.expanded.add(number);
-      panel = detail(row, onGroup);
+      panel = row.event ? eventDetail(row, state.round.previous) : detail(row, onGroup);
       item.append(panel);
       toggle.setAttribute("aria-controls", panel.id);
     } else {
@@ -97,7 +87,7 @@ export function fileRow(row, state, { onGroup, onReview }) {
   }
   expand(state.expanded.has(number));
   toggle.onclick = () => expand(!state.expanded.has(number));
-  if (state.comparison && status !== "same") {
+  if (state.comparison && status !== "same" && row.event?.stage !== "ended") {
     const label = el("label", "review");
     const box = el("input", "");
     box.type = "checkbox";

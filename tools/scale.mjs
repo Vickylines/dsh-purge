@@ -2,7 +2,8 @@
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { makeList, compare, loadReview, saveReview } from "../src/files.mjs";
-import { batchSize, view, slice } from "../src/view.mjs";
+import { batchSize, reviewView, view, slice } from "../src/view.mjs";
+import { openProgress, recheck, saveProgress } from "../src/round.mjs";
 import { pathToFileURL } from "node:url";
 
 function file(path, value) {
@@ -30,6 +31,19 @@ export function lists() {
   return { left: makeList(before), right: makeList(after) };
 }
 
+// Keep the same length and number of files. Rename one of the 3,000
+// copies to change the candidate set without changing their contents.
+export function redelivery(right) {
+  return makeList(right.files.map(entry => {
+    const [folder, label] = entry.path.split("/");
+    const n = parseInt(label, 10);
+    if (folder === "共同" && n < 500) return file(entry.path, "x" + label.slice(1));
+    if (folder === "正文" && n < 5000) return file(entry.path, (n < 4500 ? "a" : "c") + label);
+    if (n === 7000) return { ...entry, path: "补发/" + label };
+    return entry;
+  }));
+}
+
 function measure(fn) {
   for (let i = 0; i < 3; i++) fn();
   const times = Array.from({ length: 11 }, () => {
@@ -53,12 +67,32 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const reviewed = new Set([1, 1251, 3012, 8999]);
   const data = saveReview(left, right, result, reviewed);
   assert.deepEqual(loadReview(data).reviewed, reviewed);
+  const next = redelivery(right);
+  const prior = { left, right, comparison: result, reviewed: new Set(result.rows.slice(0, result.changes).map(r => r.number)) };
+  const current = recheck(prior, next);
+  const report = reviewView(current);
+  const saved = saveProgress(current);
+  const bytes = Buffer.byteLength(JSON.stringify(saved));
+  assert.equal(current.comparison.delta, 0);
+  assert.deepEqual(current.round.counts, { fresh: 501, revised: 6499, stable: 2000, ended: 501 });
+  assert.equal(current.reviewed.size, 2000);
+  assert.deepEqual(openProgress(saved).reviewed, current.reviewed);
+  assert.equal(slice(report).total, 9501);
+  report.query = "图注/099";
+  assert.equal(slice(report).total, 100);
   const stats = {
     node: process.version, os: process.platform, left: left.files.length, right: right.files.length,
     rows: result.rows.length, pageSize: batchSize, changes: result.changes,
     counts: result.counts, alternativeGroups: groups.size,
     compare: measure(() => compare(left, right)), search: measure(() => slice(state)),
     resume: measure(() => loadReview(data)),
+    redelivery: {
+      files: next.files.length, counts: current.round.counts, receivedBytes: current.comparison.after.bytes,
+      previousBytes: result.after.bytes, inherited: current.reviewed.size, savedBytes: bytes,
+      compare: measure(() => recheck(prior, next)),
+      search: measure(() => slice(report)),
+      resume: measure(() => openProgress(saved)),
+    },
   };
   console.log(JSON.stringify(stats, null, 2));
 }

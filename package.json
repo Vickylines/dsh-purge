@@ -1,6 +1,6 @@
 {
   "name": "handoff-check",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "在本机对照交付前后的文件，生成可继续复核的差异清单。",
   "type": "module",

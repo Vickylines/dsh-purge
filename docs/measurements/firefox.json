@@ -1,0 +1,232 @@
+{
+  "engine": "firefox",
+  "version": "155.0",
+  "files": 10000,
+  "bytes": 101500,
+  "changes": 9000,
+  "inherited": 2000,
+  "counts": {
+    "fresh": 501,
+    "revised": 6499,
+    "stable": 2000,
+    "ended": 501
+  },
+  "results": [
+    {
+      "run": 1,
+      "page": "serial.html",
+      "mode": "list",
+      "ready": 74,
+      "painted": 77,
+      "frames": 6,
+      "gap": 51
+    },
+    {
+      "run": 1,
+      "page": "serial.html",
+      "mode": "folder",
+      "ready": 3003,
+      "painted": 3007,
+      "frames": 686,
+      "gap": 94
+    },
+    {
+      "run": 1,
+      "page": "streams.html",
+      "mode": "list",
+      "ready": 56,
+      "painted": 58,
+      "frames": 6,
+      "gap": 39
+    },
+    {
+      "run": 1,
+      "page": "streams.html",
+      "mode": "folder",
+      "ready": 1074,
+      "painted": 1077,
+      "frames": 216,
+      "gap": 128
+    },
+    {
+      "run": 2,
+      "page": "streams.html",
+      "mode": "list",
+      "ready": 60,
+      "painted": 62,
+      "frames": 5,
+      "gap": 43
+    },
+    {
+      "run": 2,
+      "page": "streams.html",
+      "mode": "folder",
+      "ready": 1199,
+      "painted": 1200,
+      "frames": 250,
+      "gap": 110
+    },
+    {
+      "run": 2,
+      "page": "serial.html",
+      "mode": "list",
+      "ready": 82,
+      "painted": 85,
+      "frames": 5,
+      "gap": 49
+    },
+    {
+      "run": 2,
+      "page": "serial.html",
+      "mode": "folder",
+      "ready": 3227,
+      "painted": 3233,
+      "frames": 716,
+      "gap": 98
+    },
+    {
+      "run": 3,
+      "page": "serial.html",
+      "mode": "list",
+      "ready": 68,
+      "painted": 72,
+      "frames": 6,
+      "gap": 47
+    },
+    {
+      "run": 3,
+      "page": "serial.html",
+      "mode": "folder",
+      "ready": 3346,
+      "painted": 3351,
+      "frames": 759,
+      "gap": 114
+    },
+    {
+      "run": 3,
+      "page": "streams.html",
+      "mode": "list",
+      "ready": 57,
+      "painted": 60,
+      "frames": 5,
+      "gap": 40
+    },
+    {
+      "run": 3,
+      "page": "streams.html",
+      "mode": "folder",
+      "ready": 1096,
+      "painted": 1099,
+      "frames": 199,
+      "gap": 163
+    },
+    {
+      "run": 4,
+      "page": "streams.html",
+      "mode": "list",
+      "ready": 62,
+      "painted": 66,
+      "frames": 6,
+      "gap": 39
+    },
+    {
+      "run": 4,
+      "page": "streams.html",
+      "mode": "folder",
+      "ready": 1090,
+      "painted": 1092,
+      "frames": 221,
+      "gap": 109
+    },
+    {
+      "run": 4,
+      "page": "serial.html",
+      "mode": "list",
+      "ready": 65,
+      "painted": 69,
+      "frames": 5,
+      "gap": 46
+    },
+    {
+      "run": 4,
+      "page": "serial.html",
+      "mode": "folder",
+      "ready": 2853,
+      "painted": 2856,
+      "frames": 648,
+      "gap": 109
+    },
+    {
+      "run": 5,
+      "page": "serial.html",
+      "mode": "list",
+      "ready": 94,
+      "painted": 111,
+      "frames": 7,
+      "gap": 57
+    },
+    {
+      "run": 5,
+      "page": "serial.html",
+      "mode": "folder",
+      "ready": 2898,
+      "painted": 2901,
+      "frames": 654,
+      "gap": 113
+    },
+    {
+      "run": 5,
+      "page": "streams.html",
+      "mode": "list",
+      "ready": 61,
+      "painted": 64,
+      "frames": 4,
+      "gap": 43
+    },
+    {
+      "run": 5,
+      "page": "streams.html",
+      "mode": "folder",
+      "ready": 1026,
+      "painted": 1028,
+      "frames": 208,
+      "gap": 114
+    },
+    {
+      "run": 6,
+      "page": "streams.html",
+      "mode": "list",
+      "ready": 68,
+      "painted": 72,
+      "frames": 5,
+      "gap": 48
+    },
+    {
+      "run": 6,
+      "page": "streams.html",
+      "mode": "folder",
+      "ready": 1510,
+      "painted": 1513,
+      "frames": 296,
+      "gap": 194
+    },
+    {
+      "run": 6,
+      "page": "serial.html",
+      "mode": "list",
+      "ready": 60,
+      "painted": 76,
+      "frames": 5,
+      "gap": 50
+    },
+    {
+      "run": 6,
+      "page": "serial.html",
+      "mode": "folder",
+      "ready": 4647,
+      "painted": 4650,
+      "frames": 1063,
+      "gap": 150
+    }
+  ]
+}

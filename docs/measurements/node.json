@@ -1,0 +1,68 @@
+{
+  "node": "v24.18.1",
+  "os": "win32",
+  "files": 10000,
+  "bytes": 101500,
+  "results": [
+    {
+      "run": 1,
+      "version": "serial",
+      "elapsed": 10866.9
+    },
+    {
+      "run": 1,
+      "version": "concurrent",
+      "elapsed": 722.4
+    },
+    {
+      "run": 2,
+      "version": "concurrent",
+      "elapsed": 816.4
+    },
+    {
+      "run": 2,
+      "version": "serial",
+      "elapsed": 9954.6
+    },
+    {
+      "run": 3,
+      "version": "serial",
+      "elapsed": 9078
+    },
+    {
+      "run": 3,
+      "version": "concurrent",
+      "elapsed": 952.7
+    },
+    {
+      "run": 4,
+      "version": "concurrent",
+      "elapsed": 962.4
+    },
+    {
+      "run": 4,
+      "version": "serial",
+      "elapsed": 10746.2
+    },
+    {
+      "run": 5,
+      "version": "serial",
+      "elapsed": 9993
+    },
+    {
+      "run": 5,
+      "version": "concurrent",
+      "elapsed": 935.7
+    },
+    {
+      "run": 6,
+      "version": "concurrent",
+      "elapsed": 737.6
+    },
+    {
+      "run": 6,
+      "version": "serial",
+      "elapsed": 8907.1
+    }
+  ]
+}

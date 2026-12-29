@@ -6,22 +6,22 @@ import { parseList } from "../src/files.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = async name => (await readFile(new URL(name, root), "utf8")).replaceAll("\r\n", "\n");
-const script = async (entry, define = {}) => {
+const script = async (entry, plugins, define = {}) => {
   const result = await build({
     absWorkingDir: fileURLToPath(root),
     entryPoints: ["web/" + entry + ".mjs"], bundle: true, platform: "browser", format: "iife",
-    target: "es2022", charset: "utf8", minify: true, write: false, define,
+    target: "es2022", charset: "utf8", minify: true, write: false, define, plugins,
   });
   return result.outputFiles[0].text;
 };
 const digest = value => "'sha256-" + createHash("sha256").update(value).digest("base64") + "'";
 
-export async function buildPage(input) {
+export async function buildPage(input, plugins = []) {
   const supplied = input === undefined ? null : parseList(input);
   const [worker, html, css, license] = await Promise.all([
-    script("worker"), read("web/index.html"), read("web/style.css"), read("node_modules/@noble/hashes/LICENSE"),
+    script("worker", plugins), read("web/index.html"), read("web/style.css"), read("node_modules/@noble/hashes/LICENSE"),
   ]);
-  const js = await script("app", {
+  const js = await script("app", plugins, {
     WORKER_CODE: JSON.stringify(worker), SUPPLIED_LIST: JSON.stringify(supplied),
   });
   const policy = [

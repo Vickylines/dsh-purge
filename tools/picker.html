@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>本机选择文件</title>
+<input type="file" multiple webkitdirectory>
+<script>
+const input = document.querySelector("input");
+input.addEventListener("change", () => {
+  const start = performance.now(), waits = [];
+  let last = start;
+  function tick() {
+    const now = performance.now();
+    waits.push([Math.round(now - start), Math.round(now - last)]);
+    last = now;
+    if (now - start < 390) requestAnimationFrame(tick);
+    else window.measure = { count: waits.length, longest: waits.sort((a, b) => b[1] - a[1])[0] };
+  }
+  requestAnimationFrame(tick);
+  if (location.search.includes("names")) {
+    window.selected = Array.from(input.files, file => file.webkitRelativePath);
+    input.value = "";
+  }
+});
+</script>
+</html>

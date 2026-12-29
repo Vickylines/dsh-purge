@@ -1,62 +1,70 @@
 # 交付文件核对台
 
-用一份清单回答三个问题。收到的资料齐全吗？同名文件的内容变了吗？哪些文件只是换了位置？
+两次收到的滨海手册都是 10 份文件、495 字节。「路线.md」也都是 43 字节。第二版却把集合地点从灯塔换成了码头。
 
-发送方生成清单，接收方在浏览器里选择本机目录。两方也可以各自生成清单，再把两份清单带到同一台电脑核对。文件按字节读取，页面可离线使用。
+核对台按路径、长度和 SHA-256 逐份比对。收到补发版本时，沿用文件和配对都相同的核对标记，找出再次修改的文件。浏览器在本机读取资料，可以离线使用。
 
-## 先试一份样例
+[下载离线版](https://github.com/Vickylines/dsh-purge/raw/refs/heads/codex/portfolio-20261226/docs/Handoff.zip)　[配对规则](docs/method.md)　[性能与复测](docs/verification.md)
 
-使用 Node.js 22.14 或更高版本。
+## 试用一次补发
+
+解压后打开 `handoff.html`，选择「试一试滨海手册样例」。
+
+1. 展开「资料/样点表.csv」。两份表格都是 37 字节，南湾的记录数从 15 改成了 16。
+2. 勾选样点表、路线和礁石滩地图，点「试用补发」。
+3. 打开「再次变化」里的路线，对照交付前和两次收件。地图的路径变化和上次相同，沿用核对标记。样点表已恢复原样。
+4. 打开「不再单列」里的「图注/说明.txt」。北湾图注回到了原位，剩下的图注可以和南湾底稿一一对应，计入路径变化。
+
+![补发版本中的路线再次改动，地图沿用上次核对标记](docs/recheck.png)
+
+## 核对自己的资料
+
+发送方在「交付前」选择文件夹，下载清单。接收方打开这份清单，在「收到后」选择本机目录。两侧也可以直接各选一份文件夹，或各打开一份清单。
+
+- **查找**支持任一侧的相对路径或摘要片段。选文件夹保留子目录，直接多选只保留文件名。
+- **保存进度**记录两侧清单和核对标记。下次打开页面，选择「恢复进度」即可接着处理。
+- **核对补发**使用补发后的完整文件夹或清单。进度保留最近两次收件，随时可以回到上次。
+- **导出报告**提供数量摘要、本次清单 CSV 和两次收件 CSV。勾选后才会在 CSV 中加入相对路径和完整摘要。
+
+## 随资料提供核对页
+
+使用 Node.js 22.14 或更新版本。
 
 ```sh
 npm ci
 npm run check
-```
-
-打开 `dist/handoff.html`，选择“试一试滨海手册样例”。
-
-1. 展开“资料/样点表.csv”。两份表格都是 37 字节，南湾的记录数从 15 改成了 16。
-2. 查看“路径变化”。地图移到了“图片”目录，内容相同。
-3. 展开带“多份同内容”标签的图注，选择“只看这组相同内容”。两份旧图注都能对应同一个新文件，核对台保留三条原始记录。
-4. 标记已核对的文件，保存进度。关掉页面后，可以从进度文件恢复两侧清单和标记。
-
-两边各有 10 份文件。核对结果为内容改变 2 份、路径变化 1 份、缺少 3 份、新增 3 份、一致 4 份。收到的版本总共多 12 字节。
-
-## 随资料提供核对页
-
-```sh
 node cli.mjs scan ./delivery ./before.json
 npm run build -- --with-list ./before.json
 ```
 
-把 `dist/receipt.html` 和 `delivery` 文件夹并列交付。接收方打开核对页，在“收到后”选择收到的文件夹。随附页面内含交付前的相对路径、字节数和 SHA-256，发送前请检查文件名是否适合分享。
-
-也可在普通版页面两侧分别选择文件夹或已有清单。选文件夹会保留子目录，直接多选文件只保留文件名。核对完成后，摘要给出总量和复核进度。CSV 默认按序号列出每条记录，勾选后可附上路径和完整摘要。
+把 `dist/receipt.html` 放在 `delivery` 文件夹旁。收件人打开核对页，只需选择收到的目录。页面内含初始清单，适合交给约定的收件人。对外分发通用工具时使用 `dist/handoff.html`。
 
 ## 命令行
+
+下面的命令生成示例文件夹，完成首次核对、补发核对和报告导出。
 
 ```sh
 npm run sample
 node cli.mjs scan .preview/before .preview/first.json
 node cli.mjs scan .preview/after .preview/second.json
-node cli.mjs compare .preview/first.json .preview/second.json --csv .preview/report.csv
-node cli.mjs review progress.json --csv reviewed.csv --paths
+node cli.mjs scan .preview/redelivery .preview/third.json
+node cli.mjs compare .preview/first.json .preview/second.json --progress .preview/review.json
+node cli.mjs recheck .preview/review.json .preview/third.json .preview/next.json
+node cli.mjs review .preview/next.json --round --csv .preview/changes.csv
 ```
 
-`scan` 将清单写到被扫描目录之外。命令行输出使用新文件名。`progress.json` 代表从页面下载的进度文件。
+清单保存在扫描目录之外。输出使用新文件名。命令行和浏览器共用清单与进度格式。去掉 `--round` 可导出本次完整清单。加上 `--paths` 可在 CSV 中列出路径与摘要。
 
 | 返回值 | 含义 |
 | --- | --- |
 | 0 | 操作成功 |
-| 1 | 指定了 `--strict`，且两份清单存在差异 |
+| 1 | 指定了 `--strict`，且本次清单存在差异 |
 | 2 | 参数、文件读写或清单格式出错 |
 
-`--strict` 可用于 `compare` 和 `review`。复核标记只记录人工处理进度。
+`compare`、`recheck` 和 `review` 支持 `--strict`。复核标记记录人工处理进度，返回值取决于当前文件差异。
 
 ## 核对范围
 
-清单覆盖常规文件。空目录、文件权限和时间戳在范围之外。工具会略过常见本机配置、缓存和依赖。请查看两侧的略过数量和[完整规则](docs/method.md)。清单和进度文件包含相对路径，适合在约定的接收方之间传送。发布者身份请通过可信渠道或发布签名核对。
+清单覆盖常规文件。工具略过常见本机配置、缓存和依赖，两侧会各自显示略过的数量。空目录、权限和时间戳在比较范围之外。请通过可信渠道获取原始清单，通过发布签名核对发布者身份。
 
-本分支独立实现通用文件核对工具。浏览器版采用 [@noble/hashes](https://github.com/paulmillr/noble-hashes) 计算增量摘要，页面底部附带该组件的许可文本。
-
-[实现与复测](docs/method.md)
+本分支从空白代码树独立开发，提供通用文件核对工具。浏览器使用 [@noble/hashes](https://github.com/paulmillr/noble-hashes) 计算增量摘要，页面底部附带该组件的许可文本。

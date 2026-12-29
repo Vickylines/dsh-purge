@@ -8,6 +8,8 @@ import { compare, parseList, reportCsv, saveReview, summaryText } from "../src/f
 import { scanFolder } from "../src/node.mjs";
 import { scanFiles } from "../src/scan.mjs";
 import { fixture } from "./fixture.mjs";
+import { openProgress, recheck } from "../src/round.mjs";
+import { reviewSummary, roundCsv } from "../src/round-report.mjs";
 
 const cli = fileURLToPath(new URL("../cli.mjs", import.meta.url));
 const read = file => readFile(file, "utf8");
@@ -58,6 +60,41 @@ test("review an in-progress browser export without changing the original", async
   assert.equal(output, summaryText(comparison, done));
   assert.equal(await read(path("round.csv")), reportCsv(comparison, done));
   assert.equal(await read(path("round.json")), progress);
+});
+
+test("produce an initial browser-compatible review from the command line", async t => {
+  const { run, put, path } = await scenario(t);
+  await put("before.json", JSON.stringify(before));
+  await put("after.json", JSON.stringify(after));
+  const args = ["compare", "before.json", "after.json", "--progress"];
+  assert.equal(run(1, ...args, "first.json", "--strict"), summaryText(comparison));
+  assert.deepEqual(openProgress(JSON.parse(await read(path("first.json")))), {
+    left: before, right: after, comparison, reviewed: new Set(),
+  });
+  assert.match(run(2, ...args, "first.json"), /已存在/);
+  assert.match(run(2, ...args, "--paths"), /node cli/);
+});
+
+test("recheck an on-disk progress file, restore both rounds, and export a redacted or detailed timeline", async t => {
+  const { run, path, put } = await scenario(t);
+  const progress = saveReview(before, after, comparison, new Set([1, 3, 6]));
+  await put("round.json", JSON.stringify(progress));
+  const next = recheck(openProgress(progress), await scanFolder(path("redelivery")));
+  run(0, "scan", "redelivery", "again.json");
+  const args = ["recheck", "round.json", "again.json", "next.json"];
+  assert.equal(run(1, ...args, "--strict"), reviewSummary(next));
+  assert.deepEqual(openProgress(JSON.parse(await read(path("next.json")))), next);
+  assert.match(run(2, ...args), /已存在/);
+  assert.match(run(2, "review", "round.json", "--round", "--csv", "no.csv"), /补发进度文件/);
+  assert.match(run(2, "review", "next.json", "--round"), /--csv/);
+  assert.match(run(2, "recheck", "round.json", "again.json", "--strict"), /node cli/);
+  assert.equal(run(0, "review", "next.json", "--round", "--csv", "changes.csv"), reviewSummary(next));
+  assert.equal(await read(path("changes.csv")), roundCsv(next));
+  run(0, "review", "next.json", "--round", "--paths", "--csv", "named.csv");
+  assert.equal(await read(path("named.csv")), roundCsv(next, true));
+  run(0, "scan", "before", "fixed.json");
+  run(0, "recheck", "next.json", "fixed.json", "last.json", "--strict");
+  assert.equal(openProgress(JSON.parse(await read(path("last.json")))).comparison.changes, 0);
 });
 
 test("keep lists out of the tree, keep existing files and reject unknown switches", async t => {

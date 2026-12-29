@@ -7,6 +7,8 @@ import { chromium, firefox, webkit } from "playwright-core";
 import { compare, loadReview, parseList, reportCsv, summaryText } from "../src/files.mjs";
 import { scanFolder } from "../src/node.mjs";
 import { fixture } from "./fixture.mjs";
+import { roundBrowser } from "./round-browser.mjs";
+import { streamBrowser } from "./stream-browser.mjs";
 
 const [engine = "chromium", file, source] = process.argv.slice(2);
 const url = file ? pathToFileURL(resolve(file)) : new URL("../dist/handoff.html", import.meta.url);
@@ -151,6 +153,7 @@ try {
   assert.match(await text("#subtitle"), /2 \/ 9/);
   await reset();
   console.log("Saved progress, replacement declined, invalid JSON and return from the sample");
+  await roundBrowser({ page, work, progress, broken, reset, download, wait });
 
   await click("#demo");
   await wait("#demo", "退出示例");
@@ -189,6 +192,7 @@ try {
   await wait("#message", "已取消");
   await ready();
   assert.deepEqual(parseList(JSON.parse(await download("#left .save-list"))), inventory);
+  await streamBrowser({ page, work, ready, wait, download, inventory });
   await reset();
   console.log("Chunked read, omitted configuration and cancellation");
 

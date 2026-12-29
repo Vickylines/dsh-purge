@@ -1,11 +1,12 @@
-import { scanFiles } from "../src/scan.mjs";
+import { scanBatches } from "../src/scan.mjs";
 
-// scanFiles asks for its next slice only after consuming the previous one.
-// The owning window transfers the buffer, including on a local file: page.
-function read(file, offset, end) {
+// Only one batch is in flight. Files stay in the window, the worker asks
+// for the slices it accepted and hashes buffers in manifest order.
+function read(parts) {
   return new Promise(resolve => {
     self.onmessage = event => resolve(event.data);
-    postMessage({ request: { index: file.index, offset, end } });
+    const request = parts.map(({ file, limit }) => ({ index: file.index, limit }));
+    postMessage({ request });
   });
 }
 
@@ -18,7 +19,7 @@ self.onmessage = async ({ data }) => {
     postMessage({ progress: state });
   }
   try {
-    const list = await scanFiles(data, progress, undefined, read);
+    const list = await scanBatches(data, progress, undefined, read);
     postMessage({ list });
   } catch (error) {
     postMessage({ error: error.message });

@@ -1,7 +1,10 @@
 import {
-  statuses, ignoredLabels, parseList, saveReview, loadReview, summaryText, reportCsv,
+  statuses, ignoredLabels, parseList, reportCsv,
 } from "../src/files.mjs";
-import { view, swap, slice, size } from "../src/view.mjs";
+import { view, swap, slice, size, reviewView, showingRound } from "../src/view.mjs";
+import { openProgress, saveProgress, stages } from "../src/round.mjs";
+import { reviewSummary, roundCsv } from "../src/round-report.mjs";
+import { redelivery, updateRound } from "./redelivery.mjs";
 import { fileRow } from "./rows.mjs";
 import { download, readFiles, jsonFile } from "./scan.mjs";
 
@@ -9,9 +12,9 @@ const id = key => document.getElementById(key);
 const select = (side, selector) => id(side).querySelector(selector);
 const group = document.querySelector(".reports");
 const sides = { left: "交付前", right: "收到后" };
-const titles = { diff: "差异", ...statuses };
+const titles = { diff: "差异", ...statuses, round: "全部", ...stages };
 const supplied = SUPPLIED_LIST;
-let state = view(supplied ?? undefined), saved, active, messageTimer;
+let state = view(supplied ?? undefined), saved, sample, active, messageTimer;
 const format = n => n.toLocaleString("zh-CN");
 const saveJson = (name, data) => download(name + ".json", JSON.stringify(data, null, 2) + "\n", "application/json");
 
@@ -21,13 +24,20 @@ function announce(value) {
   messageTimer = setTimeout(() => { id("message").textContent = ""; }, 3500);
 }
 
-function confirmChange(title, note) {
+for (const type of ["pointerdown", "keydown"]) {
+  document.addEventListener(type, () => {
+    if (id("message").textContent) id("message").textContent = "";
+  }, { capture: true });
+}
+
+function confirmChange(title, note, trigger) {
   const dialog = id("confirm");
   id("question").textContent = title;
   id("consequence").textContent = note;
   return new Promise(resolve => {
     dialog.returnValue = "";
     dialog.onclose = () => resolve(dialog.returnValue === "yes");
+    trigger?.focus({ preventScroll: true });
     dialog.showModal();
   });
 }
@@ -72,7 +82,7 @@ function updateSummary() {
     id("subtitle").textContent = changes
       ? "已核对 " + format(done) + " / " + format(changes) + "，" + change + "。"
       : state.rows.length ? "已比对 " + format(state.rows.length) + " 份文件的路径、字节数和摘要。" : "请检查目录和下方的过滤说明。";
-    id("paper").textContent = summaryText(result, state.reviewed);
+    id("paper").textContent = reviewSummary(state);
   } else {
     id("summary").textContent = (state.left ? "交付前" : "收到后") + "的文件";
     id("subtitle").textContent = supplied && state.left === supplied
@@ -82,7 +92,7 @@ function updateSummary() {
   }
 }
 
-function rows({ focusNumber } = {}) {
+function rows({ focusAt } = {}) {
   const { items, total, page, start } = slice(state);
   state.page = page;
   id("empty").hidden = total !== 0;
@@ -94,9 +104,9 @@ function rows({ focusNumber } = {}) {
   id("prev").disabled = !page;
   id("next").disabled = start + items.length >= total;
   id("pager").hidden = !page && id("next").disabled;
-  if (focusNumber) {
-    const candidates = Array.from(id("rows").querySelectorAll(".review input"));
-    const next = candidates.find(box => Number(box.id.slice(7)) > focusNumber) ?? candidates.at(-1);
+  if (focusAt !== undefined) {
+    const candidates = id("rows").querySelectorAll(".review input");
+    const next = candidates[Math.min(focusAt, candidates.length - 1)];
     (next || id("pending")).focus();
   }
 }
@@ -105,7 +115,10 @@ function onReview(row, checked) {
   if (checked) state.reviewed.add(row.number);
   else state.reviewed.delete(row.number);
   updateSummary();
-  if (state.pending) rows({ focusNumber: row.number });
+  if (state.pending) {
+    const boxes = Array.from(id("rows").querySelectorAll(".review input"));
+    rows({ focusAt: boxes.indexOf(id("review-" + row.number)) });
+  }
   id("live-count").textContent = id("subtitle").textContent;
 }
 
@@ -119,16 +132,18 @@ function onGroup(hash) {
   id("query").select();
 }
 
+function changeFilter(key) {
+  state.filter = key;
+  if (key === "same" || key === "ended") state.pending = false;
+  state.page = 0;
+  refresh();
+}
+
 const filters = new Map();
 for (const key of Object.keys(titles)) {
   const button = document.createElement("button");
   button.type = "button";
-  button.onclick = () => {
-    state.filter = key;
-    if (key === "same") state.pending = false;
-    state.page = 0;
-    refresh();
-  };
+  button.onclick = () => changeFilter(key);
   filters.set(key, button);
   id("filters").append(button);
 }
@@ -160,14 +175,23 @@ function refresh() {
   id("query").value = state.query;
   id("pending").checked = state.pending;
   const result = state.comparison;
-  id("pending-label").hidden = !result || state.filter === "same" || !result.changes;
+  id("pending-label").hidden = !result || ["same", "ended"].includes(state.filter) || !result.changes;
+  updateRound(state, sample);
   id("filters").hidden = !result;
   showSources(result && id("source-switch").getAttribute("aria-expanded") === "true");
   id("report").classList.toggle("inventory", !result);
   for (const side of Object.keys(sides)) sourceInfo(side);
   if (result) {
+    const history = showingRound(state);
+    const counts = history ? { round: state.timeline.length, ...state.round.counts }
+      : { diff: result.changes, ...result.counts };
     for (const [key, button] of filters) {
-      const count = key === "diff" ? result.changes : result.counts[key];
+      button.hidden = !Object.hasOwn(counts, key);
+      if (button.hidden) {
+        button.removeAttribute("aria-pressed");
+        continue;
+      }
+      const count = counts[key];
       button.textContent = titles[key] + " " + format(count);
       button.setAttribute("aria-pressed", String(key === state.filter));
     }
@@ -181,6 +205,7 @@ function busy(value) {
   for (const part of document.querySelectorAll(".mast,#source-switch,#sources,#start,#report")) part.inert = value;
   if (value) {
     id("error").textContent = "";
+    id("message").textContent = "";
     id("progress").removeAttribute("value");
     id("task-label").textContent = "正在读取";
     id("cancel").focus();
@@ -188,10 +213,11 @@ function busy(value) {
 }
 
 function progress(side, data) {
-  const { done, bytes, completed, total } = data;
+  const { done, completed, total } = data;
   id("task-label").textContent = sides[side] + "　" + format(completed) + " / " + format(total) + " 份，已读 " + size(done);
-  id("progress").max = bytes || 1;
-  id("progress").value = done;
+  id("progress").max = total || 1;
+  if (completed) id("progress").value = completed;
+  else id("progress").removeAttribute("value");
 }
 
 async function load(read, trigger) {
@@ -203,11 +229,20 @@ async function load(read, trigger) {
     if (controller.signal.aborted) return;
     // A real selection replaces the matching side of the user's own view.
     // Keep both views intact until the complete replacement is available.
-    saved = result.demo ? state : undefined;
+    if (result.demo) {
+      saved = state;
+      sample = result.next.left;
+    } else if (!result.inPlace) {
+      saved = sample = undefined;
+    }
     state = result.next;
     showSources(false);
     refresh();
-    announce(result.notice);
+    if (result.inPlace) {
+      trigger = id("summary");
+      id("message").textContent = "";
+      id("live-count").textContent = result.notice;
+    } else announce(result.notice);
   } catch (e) {
     if (!controller.signal.aborted) id("error").textContent = e.message;
   } finally {
@@ -226,7 +261,7 @@ id("cancel").onclick = () => {
 async function example() {
   if (saved) {
     state = saved;
-    saved = undefined;
+    saved = sample = undefined;
     announce("已退出示例。");
     showSources(false);
     id("error").textContent = "";
@@ -241,11 +276,13 @@ async function example() {
 }
 id("demo").onclick = id("example").onclick = example;
 
-async function mayReplace() {
+async function mayReplace(trigger) {
   const current = saved ?? state;
+  if (current.round) return confirmChange("开始新的核对？",
+    "更换后将清除两次收件记录和核对标记。若收到补发的资料，请返回并选择“核对补发”。", trigger);
   if (!current.reviewed.size) return true;
   return confirmChange("更换自己的清单？",
-    "更换后将重新计算差异，清除原来的 " + format(current.reviewed.size) + " 个核对标记。可先返回保存进度。");
+    "更换后将重新计算差异，清除原来的 " + format(current.reviewed.size) + " 个核对标记。若收到新版本，可返回选择“核对补发”。", trigger);
 }
 
 for (const [side, name] of Object.entries(sides)) {
@@ -259,7 +296,7 @@ for (const [side, name] of Object.entries(sides)) {
     input.onchange = async () => {
       const files = Array.from(input.files);
       input.value = "";
-      if (!files.length || !await mayReplace()) return;
+      if (!files.length || !await mayReplace(button)) return;
       await load(async signal => {
         const list = kind === "load-list" ? parseList(await jsonFile(files[0]))
           : await readFiles(files, null, data => progress(side, data), signal);
@@ -288,23 +325,34 @@ id("resume").onclick = () => id("review-file").click();
 id("review-file").onchange = async event => {
   const [file] = event.target.files;
   event.target.value = "";
-  if (!file || !await mayReplace()) return;
+  if (!file || !await mayReplace(id("resume"))) return;
   await load(async () => {
-    const { left, right, comparison, reviewed } = loadReview(await jsonFile(file));
-    const next = view(left, right, comparison);
-    next.reviewed = reviewed;
-    return { next, notice: "已恢复两份清单与 " + format(reviewed.size) + " 个核对标记。" };
+    const next = reviewView(openProgress(await jsonFile(file)));
+    const restored = next.round ? "已恢复两次收件记录与 " : "已恢复两份清单与 ";
+    return { next, notice: restored + format(next.reviewed.size) + " 个核对标记。" };
   }, id("resume"));
 };
 id("clear").onclick = async () => {
-  if (!await confirmChange("清空当前核对？", "这会清空页面上的两份清单和核对标记。磁盘中的文件保留原样。")) return;
+  if (!await confirmChange("清空当前核对？", "这会清空页面上的两份清单和核对标记。磁盘中的文件保留原样。", id("clear"))) return;
   state = view();
   id("error").textContent = "";
   refresh();
   id("demo").focus();
 };
 
-id("swap").onclick = () => {
+redelivery({
+  current: () => state, isSample: () => Boolean(sample), load, progress, changeFilter, confirmChange,
+  restore(next) {
+    state = next;
+    refresh();
+    id("summary").focus();
+    announce("已回到上次收件。");
+  },
+});
+
+id("swap").onclick = async () => {
+  if (state.round && !await confirmChange("交换两份清单？",
+    "交换后保留本次核对标记，退出两次收件对照。若需回看上次收件，请先保存进度。", id("swap"))) return;
   state = swap(state);
   refresh();
   announce("已交换两份清单，保留原有核对标记。");
@@ -326,14 +374,20 @@ function turn(step) {
 }
 id("prev").onclick = () => turn(-1);
 id("next").onclick = () => turn(1);
-id("save").onclick = () => saveJson("交付核对进度", saveReview(state.left, state.right, state.comparison, state.reviewed));
+id("save").onclick = () => saveJson("交付核对进度", saveProgress(state));
 const exportDialog = id("report-dialog");
 id("export").onclick = () => {
   id("names").checked = false;
   id("manual-copy").hidden = true;
   id("manual-copy").value = "";
   id("copy-status").textContent = "";
-  id("abstract").textContent = summaryText(state.comparison, state.reviewed);
+  id("round-csv").hidden = !state.round;
+  id("csv").textContent = state.round ? "本次清单 CSV" : "下载 CSV";
+  id("export-info").textContent = state.round
+    ? "本次清单列出全部文件。两次收件报告对照最近两次的差异，包含已退出的记录。"
+    : "CSV 包含全部记录与复核状态。摘要只包含数量和字节数。";
+  id("abstract").textContent = reviewSummary(state);
+  id("export").focus({ preventScroll: true });
   exportDialog.showModal();
 };
 id("close").onclick = () => exportDialog.close();
@@ -349,6 +403,11 @@ id("copy").onclick = async () => {
     id("manual-copy").select();
     id("copy-status").textContent = "请使用系统复制键复制已选中的摘要。";
   }
+};
+id("round-csv").onclick = () => {
+  download("补发核对报告.csv", roundCsv(state, id("names").checked), "text/csv");
+  exportDialog.close();
+  announce("已生成两次收件的 CSV 报告。");
 };
 id("csv").onclick = () => {
   download("交付核对报告.csv", reportCsv(state.comparison, state.reviewed, id("names").checked), "text/csv");

@@ -1,17 +1,18 @@
 import { sampleFiles } from "../src/demo.mjs";
+import { openFiles } from "./streams.mjs";
 
 // One immutable script URL lives as long as this document. Cancelling a
 // scan terminates its worker without revoking a URL still loading in WebKit.
 const workerUrl = URL.createObjectURL(new Blob([WORKER_CODE], { type: "text/javascript" }));
 
-// WebKit can read a local file in the page even when its worker cannot.
-// Send metadata first, then transfer one requested slice per message.
+// WebKit can open local files on the page even when its worker cannot.
 export function readFiles(input, example, update, signal) {
   const files = example ? sampleFiles(example) : input;
-  const worker = new Worker(workerUrl);
   const rows = files.map((file, index) => ({
-    index, size: file.size, relativePath: file.relativePath || file.webkitRelativePath || file.name,
+    index, relativePath: file.relativePath || file.webkitRelativePath || file.name,
   }));
+  const source = openFiles(files, signal);
+  const worker = new Worker(workerUrl);
   let cancel;
   return new Promise((resolve, reject) => {
     cancel = () => reject(signal.reason);
@@ -19,10 +20,9 @@ export function readFiles(input, example, update, signal) {
     worker.onmessage = async event => {
       const message = event.data;
       if (message.request) {
-        const { index, offset, end } = message.request;
         try {
-          const block = await files[index].slice(offset, end).arrayBuffer();
-          if (!signal.aborted) worker.postMessage(block, [block]);
+          const blocks = await source.read(message.request);
+          if (!signal.aborted) worker.postMessage(blocks, blocks.map(block => block.data.buffer));
         } catch {
           reject(new Error("读取文件时中断，请检查文件是否已移动或正在写入。"));
         }
@@ -35,6 +35,7 @@ export function readFiles(input, example, update, signal) {
   }).finally(() => {
     signal.removeEventListener("abort", cancel);
     worker.terminate();
+    return source.close();
   });
 }
 

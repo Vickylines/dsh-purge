@@ -175,17 +175,20 @@ export function loadReview(data) {
   if (data?.format !== resumeFormat || !Array.isArray(data.decisions)) {
     throw new Error("请选择交付核对台的进度文件，单份清单可在两侧分别打开。");
   }
-  const left = parseList(data.left), right = parseList(data.right);
+  return restoreReview(parseList(data.left), parseList(data.right), data.decisions);
+}
+
+export function restoreReview(left, right, decisions) {
   const comparison = compare(left, right);
   const matched = new Map(comparison.rows.filter(row => row.status !== "same").map(row => [identity(row), row.number]));
-  const reviewed = new Set(data.decisions.map(key => matched.get(key)));
-  if (reviewed.has(undefined) || reviewed.size !== data.decisions.length) {
+  const reviewed = new Set(decisions.map(key => matched.get(key)));
+  if (reviewed.has(undefined) || reviewed.size !== decisions.length) {
     throw new Error("进度记录与文件清单有冲突，请使用同一次保存的完整文件。");
   }
   return { left, right, comparison, reviewed };
 }
 
-function csvCell(value) {
+export function csvCell(value) {
   const content = String(value);
   const safe = typeof value === "string" && /^\s*[=+@\-＝＋＠－]/u.test(content) ? "'" + content : content;
   return '"' + safe.replaceAll('"', '""') + '"';

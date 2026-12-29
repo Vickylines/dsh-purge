@@ -90,9 +90,18 @@
     <div class="overview">
       <div><h2 id="summary" tabindex="-1"></h2><p id="subtitle"></p></div>
       <div class="reports" hidden>
+        <button type="button" id="recheck" aria-haspopup="dialog">核对补发</button>
         <button type="button" id="save">保存进度</button>
         <button type="button" id="export" class="primary">导出报告</button>
       </div>
+    </div>
+    <div id="round-tools" hidden>
+      <div class="switch" role="group" aria-label="查看方式">
+        <button id="current" aria-pressed="false">本次清单</button>
+        <button id="timeline" aria-pressed="true">两次收件</button>
+      </div>
+      <p id="round-note"></p>
+      <button type="button" class="link" id="previous">回到上次</button>
     </div>
     <div class="toolbar">
       <div id="filters" role="group" aria-label="变化类型"></div>
@@ -102,7 +111,7 @@
       </div>
     </div>
     <p class="sr" id="live-count" role="status"></p>
-    <div class="columns" aria-hidden="true"><span>变化</span><span>文件</span><span>交付前</span><span>收到后</span><span>复核</span></div>
+    <div class="columns" aria-hidden="true"><span id="kind-title">变化</span><span>文件</span><span id="before-title">交付前</span><span id="after-title">收到后</span><span>复核</span></div>
     <div class="list-head" aria-hidden="true"><span></span><span>相对路径</span><span>大小</span><span>SHA-256 前 12 位</span></div>
     <ul id="rows" aria-label="文件列表"></ul>
     <p id="empty" hidden></p>
@@ -118,7 +127,7 @@
   <details id="explain">
     <summary>核对方式与隐私</summary>
     <p>先看相对路径，再对照字节数和 SHA-256。剩余文件中，内容相同且只有一对时记为路径变化。相同内容对应多份文件时，展开记录可查看可能的对应项。</p>
-    <p>文件夹比较包含子目录。单选多份文件时，只能按文件名核对。清单记录相对路径、字节数和摘要。进度文件还包含两份清单与核对标记。报告默认隐藏路径和摘要。</p>
+    <p>文件夹比较包含子目录。单选多份文件时，只能按文件名核对。清单记录相对路径、字节数和摘要。进度文件含两侧清单与核对标记，补发进度还会保存上次收件记录。报告默认隐藏路径和摘要。</p>
     <p>核对范围是常规文件，空目录、权限和时间戳不参与比较。生成清单时略过常见凭据、本机配置、依赖和缓存。请对照随附说明，了解完整过滤范围。</p>
     <p>发送清单时请选用可信渠道。若需确认发布者身份，请另行核对发布签名。</p>
     <details><summary>第三方软件许可</summary><p>@noble/hashes</p><pre>{{LICENSE}}</pre></details>
@@ -130,16 +139,31 @@
   <p id="consequence"></p>
   <div class="actions"><button id="no" type="button" autofocus>返回</button><button class="primary" id="yes" type="button">继续</button></div>
 </dialog>
+<dialog id="again-dialog" aria-labelledby="again-title">
+  <h2 id="again-title">核对补发</h2>
+  <p>交付前的清单保持原样。请选择补发后的完整目录或清单，包含上次就已收到的文件。</p>
+  <p>文件和配对都相同时沿用核对标记。新进度保留最近两次收件记录。</p>
+  <div class="pick">
+    <button id="again-folder" class="primary">选择文件夹</button>
+    <button id="again-files">选文件</button>
+    <button id="again-list">打开清单</button>
+  </div>
+  <input hidden type="file" id="next-folder" multiple webkitdirectory>
+  <input hidden type="file" id="next-files" multiple>
+  <input hidden type="file" id="next-list" accept=".json,application/json">
+  <div class="actions"><button id="again-back" class="flat" autofocus>返回</button></div>
+</dialog>
 <dialog id="report-dialog" aria-labelledby="export-title">
   <h2 id="export-title">导出核对报告</h2>
   <pre id="abstract"></pre>
   <label class="check"><input id="names" type="checkbox">在 CSV 中加入相对路径和完整摘要</label>
-  <p>CSV 包含全部记录与复核状态。摘要只包含数量和字节数。</p>
+  <p id="export-info">CSV 包含全部记录与复核状态。摘要只包含数量和字节数。</p>
   <textarea id="manual-copy" aria-label="手动复制摘要" rows="5" readonly hidden></textarea>
   <p id="copy-status" role="status"></p>
   <div class="actions">
     <button id="close" type="button" autofocus>返回</button>
     <button id="copy" type="button">复制摘要</button>
+    <button id="round-csv" type="button" hidden>两次收件 CSV</button>
     <button id="csv" type="button" class="primary">下载 CSV</button>
   </div>
 </dialog>

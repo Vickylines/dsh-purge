@@ -1,0 +1,114 @@
+{
+  "e": "firefox",
+  "version": "155.0",
+  "summary": [
+    {
+      "k": 1,
+      "mode": "idle",
+      "count": 59,
+      "longest": [
+        248,
+        248
+      ]
+    },
+    {
+      "k": 1,
+      "mode": "names",
+      "count": 57,
+      "longest": [
+        225,
+        222
+      ]
+    },
+    {
+      "k": 2,
+      "mode": "names",
+      "count": 65,
+      "longest": [
+        206,
+        204
+      ]
+    },
+    {
+      "k": 2,
+      "mode": "idle",
+      "count": 66,
+      "longest": [
+        215,
+        214
+      ]
+    },
+    {
+      "k": 3,
+      "mode": "idle",
+      "count": 64,
+      "longest": [
+        165,
+        164
+      ]
+    },
+    {
+      "k": 3,
+      "mode": "names",
+      "count": 68,
+      "longest": [
+        162,
+        160
+      ]
+    },
+    {
+      "k": 4,
+      "mode": "names",
+      "count": 66,
+      "longest": [
+        183,
+        181
+      ]
+    },
+    {
+      "k": 4,
+      "mode": "idle",
+      "count": 69,
+      "longest": [
+        151,
+        150
+      ]
+    },
+    {
+      "k": 5,
+      "mode": "idle",
+      "count": 61,
+      "longest": [
+        197,
+        197
+      ]
+    },
+    {
+      "k": 5,
+      "mode": "names",
+      "count": 53,
+      "longest": [
+        173,
+        171
+      ]
+    },
+    {
+      "k": 6,
+      "mode": "names",
+      "count": 72,
+      "longest": [
+        62,
+        59
+      ]
+    },
+    {
+      "k": 6,
+      "mode": "idle",
+      "count": 68,
+      "longest": [
+        186,
+        186
+      ]
+    }
+  ]
+}

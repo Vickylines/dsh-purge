@@ -3,12 +3,23 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { makeList, pathOf, selection } from "./files.mjs";
 
 export const chunk = 2 * 1024 * 1024;
+export const maxSlices = 32;
 
 const readSlice = (file, offset, end) => file.slice(offset, end).arrayBuffer();
 
-// Request one slice at a time. A caller can supply a reader for files that
-// live in another execution context, without copying an entire file.
-export async function scanFiles(input, progress = () => {}, signal, read = readSlice) {
+// A direct reader has an exact length and can seek to a specific slice.
+export function scanFiles(input, progress, signal, read = readSlice) {
+  return scanBatches(input, progress, signal, async ([{ file, offset, limit }]) => {
+    const end = Math.min(offset + limit, file.size);
+    const data = end === offset ? new Uint8Array() : new Uint8Array(await read(file, offset, end));
+    if (data.byteLength !== end - offset) throw new Error("读取时文件发生变化，请重新选择文件夹。");
+    return [{ data, done: end === file.size }];
+  }, 1);
+}
+
+// The browser sends paths up front. Size becomes known at the end of a
+// stream, so the main thread never needs a synchronous stat for each file.
+export async function scanBatches(input, progress = () => {}, signal, read, width = maxSlices) {
   const { ignored, accept } = selection();
   const jobs = [];
   let folder;
@@ -25,26 +36,38 @@ export async function scanFiles(input, progress = () => {}, signal, read = readS
     const path = pathOf(original.slice(slash + 1));
     if (!accept(path)) continue;
     jobs.push({ file, path });
-    bytes += file.size;
+    if (file.size === undefined) bytes = undefined;
+    else if (bytes !== undefined) bytes += file.size;
   }
   let done = 0;
   const entries = [];
   const update = () => progress({ done, bytes, completed: entries.length, total: jobs.length });
   update();
-  for (const { file, path } of jobs) {
-    signal?.throwIfAborted();
-    const hash = sha256.create();
-    for (let offset = 0; offset < file.size; offset += chunk) {
-      const end = Math.min(offset + chunk, file.size);
-      const data = new Uint8Array(await read(file, offset, end));
+  for (let i = 0; i < jobs.length; i += width) {
+    let active = jobs.slice(i, i + width).map(job => ({ ...job, hash: sha256.create(), offset: 0 }));
+    while (active.length) {
       signal?.throwIfAborted();
-      if (data.byteLength !== end - offset) throw new Error("读取时文件发生变化，请重新选择文件夹。");
-      hash.update(data);
-      done += data.byteLength;
-      if (end < file.size) update();
+      const limit = Math.floor(chunk / active.length);
+      const buffers = await read(active.map(({ file, offset }) => ({ file, offset, limit })));
+      signal?.throwIfAborted();
+      const next = [];
+      for (const [index, job] of active.entries()) {
+        const block = buffers[index];
+        job.hash.update(block.data);
+        job.offset += block.data.byteLength;
+        done += block.data.byteLength;
+        if (!block.done) {
+          next.push(job);
+          continue;
+        }
+        if (job.file.size !== undefined && job.offset !== job.file.size) {
+          throw new Error("读取时文件发生变化，请重新选择文件夹。");
+        }
+        entries.push({ path: job.path, bytes: job.offset, sha256: bytesToHex(job.hash.digest()) });
+      }
+      update();
+      active = next;
     }
-    entries.push({ path, bytes: file.size, sha256: bytesToHex(hash.digest()) });
-    update();
   }
   return makeList(entries, ignored);
 }
