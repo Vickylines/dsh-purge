@@ -1,0 +1,232 @@
+{
+  "engine": "webkit",
+  "version": "26.6",
+  "files": 10000,
+  "bytes": 101500,
+  "changes": 9000,
+  "inherited": 2000,
+  "counts": {
+    "fresh": 501,
+    "revised": 6499,
+    "stable": 2000,
+    "ended": 501
+  },
+  "results": [
+    {
+      "run": 1,
+      "page": "streams.html",
+      "mode": "list",
+      "ready": 53,
+      "painted": 76,
+      "frames": 3,
+      "gap": 53
+    },
+    {
+      "run": 1,
+      "page": "streams.html",
+      "mode": "folder",
+      "ready": 10087,
+      "painted": 10119,
+      "frames": 622,
+      "gap": 62
+    },
+    {
+      "run": 1,
+      "page": "review12.html",
+      "mode": "list",
+      "ready": 66,
+      "painted": 89,
+      "frames": 3,
+      "gap": 56
+    },
+    {
+      "run": 1,
+      "page": "review12.html",
+      "mode": "folder",
+      "ready": 2926,
+      "painted": 2954,
+      "frames": 169,
+      "gap": 46
+    },
+    {
+      "run": 2,
+      "page": "review12.html",
+      "mode": "list",
+      "ready": 47,
+      "painted": 78,
+      "frames": 3,
+      "gap": 56
+    },
+    {
+      "run": 2,
+      "page": "review12.html",
+      "mode": "folder",
+      "ready": 2879,
+      "painted": 2908,
+      "frames": 160,
+      "gap": 61
+    },
+    {
+      "run": 2,
+      "page": "streams.html",
+      "mode": "list",
+      "ready": 78,
+      "painted": 101,
+      "frames": 2,
+      "gap": 86
+    },
+    {
+      "run": 2,
+      "page": "streams.html",
+      "mode": "folder",
+      "ready": 10536,
+      "painted": 10557,
+      "frames": 618,
+      "gap": 60
+    },
+    {
+      "run": 3,
+      "page": "streams.html",
+      "mode": "list",
+      "ready": 76,
+      "painted": 99,
+      "frames": 3,
+      "gap": 70
+    },
+    {
+      "run": 3,
+      "page": "streams.html",
+      "mode": "folder",
+      "ready": 10376,
+      "painted": 10397,
+      "frames": 640,
+      "gap": 48
+    },
+    {
+      "run": 3,
+      "page": "review12.html",
+      "mode": "list",
+      "ready": 49,
+      "painted": 55,
+      "frames": 2,
+      "gap": 49
+    },
+    {
+      "run": 3,
+      "page": "review12.html",
+      "mode": "folder",
+      "ready": 3144,
+      "painted": 3166,
+      "frames": 179,
+      "gap": 38
+    },
+    {
+      "run": 4,
+      "page": "review12.html",
+      "mode": "list",
+      "ready": 62,
+      "painted": 71,
+      "frames": 2,
+      "gap": 63
+    },
+    {
+      "run": 4,
+      "page": "review12.html",
+      "mode": "folder",
+      "ready": 2959,
+      "painted": 2986,
+      "frames": 167,
+      "gap": 67
+    },
+    {
+      "run": 4,
+      "page": "streams.html",
+      "mode": "list",
+      "ready": 47,
+      "painted": 65,
+      "frames": 3,
+      "gap": 42
+    },
+    {
+      "run": 4,
+      "page": "streams.html",
+      "mode": "folder",
+      "ready": 9998,
+      "painted": 10029,
+      "frames": 614,
+      "gap": 59
+    },
+    {
+      "run": 5,
+      "page": "streams.html",
+      "mode": "list",
+      "ready": 45,
+      "painted": 71,
+      "frames": 2,
+      "gap": 56
+    },
+    {
+      "run": 5,
+      "page": "streams.html",
+      "mode": "folder",
+      "ready": 10026,
+      "painted": 10050,
+      "frames": 612,
+      "gap": 44
+    },
+    {
+      "run": 5,
+      "page": "review12.html",
+      "mode": "list",
+      "ready": 46,
+      "painted": 76,
+      "frames": 3,
+      "gap": 53
+    },
+    {
+      "run": 5,
+      "page": "review12.html",
+      "mode": "folder",
+      "ready": 3010,
+      "painted": 3037,
+      "frames": 166,
+      "gap": 63
+    },
+    {
+      "run": 6,
+      "page": "review12.html",
+      "mode": "list",
+      "ready": 41,
+      "painted": 58,
+      "frames": 2,
+      "gap": 42
+    },
+    {
+      "run": 6,
+      "page": "review12.html",
+      "mode": "folder",
+      "ready": 2892,
+      "painted": 2920,
+      "frames": 163,
+      "gap": 46
+    },
+    {
+      "run": 6,
+      "page": "streams.html",
+      "mode": "list",
+      "ready": 52,
+      "painted": 78,
+      "frames": 3,
+      "gap": 54
+    },
+    {
+      "run": 6,
+      "page": "streams.html",
+      "mode": "folder",
+      "ready": 10332,
+      "painted": 10349,
+      "frames": 620,
+      "gap": 59
+    }
+  ]
+}

@@ -153,6 +153,39 @@
   <input hidden type="file" id="next-list" accept=".json,application/json">
   <div class="actions"><button id="again-back" class="flat" autofocus>返回</button></div>
 </dialog>
+<dialog id="text-dialog" aria-labelledby="text-title" aria-describedby="text-note">
+  <div class="text-head">
+    <div>
+      <h2 id="text-title">对照原文</h2>
+      <bdi id="text-path" class="path"></bdi>
+    </div>
+    <button id="text-close" type="button" autofocus>返回清单</button>
+  </div>
+  <div id="text-pairs" role="group" aria-label="选择要对照的版本"></div>
+  <div id="text-inputs"></div>
+  <p id="text-status" role="status"></p>
+  <div id="text-view" hidden>
+    <div class="text-controls">
+      <div id="text-jump" class="text-move" role="group" aria-label="浏览差异">
+        <button id="text-back" aria-label="上一处差异">上一处</button>
+        <input id="text-number" type="number" min="1" inputmode="numeric" aria-label="跳到第几处差异">
+        <span id="text-total"></span>
+        <button id="text-next" aria-label="下一处差异">下一处</button>
+      </div>
+      <div class="text-options">
+        <label id="text-mixed" class="check" hidden><input id="text-content" type="checkbox">只看正文改动</label>
+        <label class="check"><input id="text-spaces" type="checkbox">显示空白</label>
+      </div>
+    </div>
+    <div id="text-page" tabindex="0" role="region" aria-label="原文差异"></div>
+    <div class="text-move" id="text-pages" hidden>
+      <button id="text-first">上一页</button>
+      <span id="text-count"></span>
+      <button id="text-more">下一页</button>
+    </div>
+  </div>
+  <p id="text-note">按 UTF-8 读取，每份至多 2 MiB。正文只在本机查看，清单、进度和报告只保留核对信息。</p>
+</dialog>
 <dialog id="report-dialog" aria-labelledby="export-title">
   <h2 id="export-title">导出核对报告</h2>
   <pre id="abstract"></pre>

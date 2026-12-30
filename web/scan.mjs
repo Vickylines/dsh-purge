@@ -1,18 +1,30 @@
-import { sampleFiles } from "../src/demo.mjs";
+import { samples } from "../src/demo.mjs";
 import { openFiles } from "./streams.mjs";
+import { remember, linkOriginal } from "./originals.mjs";
 
 // One immutable script URL lives as long as this document. Cancelling a
 // scan terminates its worker without revoking a URL still loading in WebKit.
 const workerUrl = URL.createObjectURL(new Blob([WORKER_CODE], { type: "text/javascript" }));
 
+export function openWorker() {
+  return new Worker(workerUrl);
+}
+
+// The bundled examples have already been scanned at build time. Keep
+// their bytes available for the same on-demand checks as local files.
+export function sampleList(key) {
+  const list = SAMPLE_LISTS[key];
+  for (const item of list.files) linkOriginal(item, new Blob([samples[key][item.path]]));
+  return list;
+}
+
 // WebKit can open local files on the page even when its worker cannot.
-export function readFiles(input, example, update, signal) {
-  const files = example ? sampleFiles(example) : input;
+export function readFiles(files, update, signal) {
   const rows = files.map((file, index) => ({
     index, relativePath: file.relativePath || file.webkitRelativePath || file.name,
   }));
   const source = openFiles(files, signal);
-  const worker = new Worker(workerUrl);
+  const worker = openWorker();
   let cancel;
   return new Promise((resolve, reject) => {
     cancel = () => reject(signal.reason);
@@ -27,8 +39,10 @@ export function readFiles(input, example, update, signal) {
           reject(new Error("读取文件时中断，请检查文件是否已移动或正在写入。"));
         }
       } else if (message.progress) update(message.progress);
-      else if (message.list) resolve(message.list);
-      else reject(new Error(message.error));
+      else if (message.list) {
+        remember(message.list, message.indices, files);
+        resolve(message.list);
+      } else reject(new Error(message.error));
     };
     worker.onerror = event => reject(new Error(event.message || "文件读取中断。请重新选择文件夹。"));
     worker.postMessage(rows);

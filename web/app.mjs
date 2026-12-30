@@ -6,7 +6,7 @@ import { openProgress, saveProgress, stages } from "../src/round.mjs";
 import { reviewSummary, roundCsv } from "../src/round-report.mjs";
 import { redelivery, updateRound } from "./redelivery.mjs";
 import { fileRow } from "./rows.mjs";
-import { download, readFiles, jsonFile } from "./scan.mjs";
+import { download, readFiles, jsonFile, sampleList } from "./scan.mjs";
 
 const id = key => document.getElementById(key);
 const select = (side, selector) => id(side).querySelector(selector);
@@ -268,9 +268,9 @@ async function example() {
     refresh();
     return;
   }
-  await load(async signal => {
-    const left = await readFiles([], "before", data => progress("left", data), signal);
-    const right = await readFiles([], "after", data => progress("right", data), signal);
+  await load(() => {
+    const left = sampleList("before");
+    const right = sampleList("after");
     return { demo: true, next: view(left, right), notice: "示例已打开。点开样点表，比较两份相同长度的文件。" };
   }, id("demo"));
 }
@@ -299,7 +299,7 @@ for (const [side, name] of Object.entries(sides)) {
       if (!files.length || !await mayReplace(button)) return;
       await load(async signal => {
         const list = kind === "load-list" ? parseList(await jsonFile(files[0]))
-          : await readFiles(files, null, data => progress(side, data), signal);
+          : await readFiles(files, data => progress(side, data), signal);
         const current = saved ?? state;
         return { next: side === "left" ? view(list, current.right) : view(current.left, list),
           notice: name + "已读入 " + format(list.files.length) + " 份文件。" };

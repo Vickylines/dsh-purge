@@ -53,6 +53,7 @@ export function filtered(state) {
   const query = state.query.trim().normalize("NFC").toLowerCase();
   const matches = file => file && (file.path.toLowerCase().includes(query) || file.sha256.includes(query));
   if (showingRound(state)) {
+    if (state.filter === "round" && !state.pending && !query) return state.timeline;
     return state.timeline.filter(({ event, number }) => {
       if (state.filter !== "round" && state.filter !== event.stage) return false;
       if (state.pending && (event.stage === "ended" || state.reviewed.has(number))) return false;

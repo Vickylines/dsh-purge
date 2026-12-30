@@ -3,7 +3,9 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 import { makeList, pathOf, selection } from "./files.mjs";
 
 export const chunk = 2 * 1024 * 1024;
-export const maxSlices = 32;
+export const initialSlices = 64;
+export const maxSlices = 256;
+export const firstBlock = 2048;
 
 const readSlice = (file, offset, end) => file.slice(offset, end).arrayBuffer();
 
@@ -19,7 +21,7 @@ export function scanFiles(input, progress, signal, read = readSlice) {
 
 // The browser sends paths up front. Size becomes known at the end of a
 // stream, so the main thread never needs a synchronous stat for each file.
-export async function scanBatches(input, progress = () => {}, signal, read, width = maxSlices) {
+export function prepareFiles(input) {
   const { ignored, accept } = selection();
   const jobs = [];
   let folder;
@@ -39,35 +41,55 @@ export async function scanBatches(input, progress = () => {}, signal, read, widt
     if (file.size === undefined) bytes = undefined;
     else if (bytes !== undefined) bytes += file.size;
   }
+  return { jobs, ignored, bytes };
+}
+
+export async function scanBatches(input, progress, signal, read, width = maxSlices) {
+  return scanPrepared(prepareFiles(input), progress, signal, read, width);
+}
+
+export async function scanPrepared({ jobs, ignored, bytes }, progress = () => {}, signal, read, width = maxSlices) {
   let done = 0;
   const entries = [];
   const update = () => progress({ done, bytes, completed: entries.length, total: jobs.length });
   update();
-  for (let i = 0; i < jobs.length; i += width) {
-    let active = jobs.slice(i, i + width).map(job => ({ ...job, hash: sha256.create(), offset: 0 }));
-    while (active.length) {
-      signal?.throwIfAborted();
-      const limit = Math.floor(chunk / active.length);
-      const buffers = await read(active.map(({ file, offset }) => ({ file, offset, limit })));
-      signal?.throwIfAborted();
-      const next = [];
-      for (const [index, job] of active.entries()) {
-        const block = buffers[index];
-        job.hash.update(block.data);
-        job.offset += block.data.byteLength;
-        done += block.data.byteLength;
-        if (!block.done) {
-          next.push(job);
-          continue;
-        }
-        if (job.file.size !== undefined && job.offset !== job.file.size) {
-          throw new Error("读取时文件发生变化，请重新选择文件夹。");
-        }
-        entries.push({ path: job.path, bytes: job.offset, sha256: bytesToHex(job.hash.digest()) });
-      }
-      update();
-      active = next;
+  // A short first block avoids reserving most of the 2 MiB budget for
+  // small notes. If a whole batch finishes in one read, widen the next.
+  // Otherwise fill free slots while unfinished streams share the balance.
+  const mixed = Math.min(width, initialSlices);
+  const probe = width > 1 && jobs.length > mixed;
+  let active = [], cursor = 0, target = mixed;
+  while (cursor < jobs.length || active.length) {
+    signal?.throwIfAborted();
+    const continuing = active.length;
+    while (cursor < jobs.length && active.length < target) {
+      active.push({ ...jobs[cursor++], hash: sha256.create(), offset: 0 });
     }
+    const first = probe ? firstBlock : Math.floor(chunk / active.length);
+    const remaining = chunk - first * (active.length - continuing);
+    const share = continuing ? Math.floor(remaining / continuing) : 0;
+    const requests = active.map(({ file, offset }, i) =>
+      ({ file, offset, limit: i < continuing ? share : first }));
+    const buffers = await read(requests);
+    signal?.throwIfAborted();
+    const next = [];
+    for (const [index, job] of active.entries()) {
+      const block = buffers[index];
+      job.hash.update(block.data);
+      job.offset += block.data.byteLength;
+      done += block.data.byteLength;
+      if (!block.done) {
+        next.push(job);
+        continue;
+      }
+      if (job.file.size !== undefined && job.offset !== job.file.size) {
+        throw new Error("读取时文件发生变化，请重新选择文件夹。");
+      }
+      entries.push({ path: job.path, bytes: job.offset, sha256: bytesToHex(job.hash.digest()) });
+    }
+    update();
+    target = !continuing && !next.length ? width : mixed;
+    active = next;
   }
   return makeList(entries, ignored);
 }

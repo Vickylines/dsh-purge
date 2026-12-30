@@ -1,0 +1,148 @@
+{
+  "engine": "firefox",
+  "version": "155.0",
+  "trials": [
+    {
+      "name": "table",
+      "bytes": [
+        1110000,
+        1080000
+      ],
+      "locations": [
+        125,
+        14999,
+        29983
+      ],
+      "ms": {
+        "open": 56,
+        "filter": 2,
+        "next": 1
+      },
+      "runs": [
+        {
+          "open": 60,
+          "filter": 2,
+          "move": [
+            0,
+            2
+          ]
+        },
+        {
+          "open": 56,
+          "filter": 1,
+          "move": [
+            2,
+            1
+          ]
+        },
+        {
+          "open": 53,
+          "filter": 2,
+          "move": [
+            2,
+            1
+          ]
+        },
+        {
+          "open": 56,
+          "filter": 1,
+          "move": [
+            0,
+            1
+          ]
+        },
+        {
+          "open": 58,
+          "filter": 2,
+          "move": [
+            0,
+            2
+          ]
+        },
+        {
+          "open": 56,
+          "filter": 1,
+          "move": [
+            2,
+            0
+          ]
+        },
+        {
+          "open": 53,
+          "filter": 2,
+          "move": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "repeated",
+      "bytes": [
+        229376,
+        229376
+      ],
+      "locations": [
+        1,
+        32768
+      ],
+      "ms": {
+        "open": 129,
+        "filter": null,
+        "next": 1
+      },
+      "runs": [
+        {
+          "open": 126,
+          "filter": null,
+          "move": [
+            3
+          ]
+        },
+        {
+          "open": 135,
+          "filter": null,
+          "move": [
+            1
+          ]
+        },
+        {
+          "open": 123,
+          "filter": null,
+          "move": [
+            2
+          ]
+        },
+        {
+          "open": 129,
+          "filter": null,
+          "move": [
+            1
+          ]
+        },
+        {
+          "open": 134,
+          "filter": null,
+          "move": [
+            1
+          ]
+        },
+        {
+          "open": 128,
+          "filter": null,
+          "move": [
+            2
+          ]
+        },
+        {
+          "open": 129,
+          "filter": null,
+          "move": [
+            1
+          ]
+        }
+      ]
+    }
+  ]
+}

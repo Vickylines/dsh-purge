@@ -1,0 +1,148 @@
+{
+  "engine": "webkit",
+  "version": "26.6",
+  "trials": [
+    {
+      "name": "table",
+      "bytes": [
+        1110000,
+        1080000
+      ],
+      "locations": [
+        125,
+        14999,
+        29983
+      ],
+      "ms": {
+        "open": 62,
+        "filter": 14,
+        "next": 15
+      },
+      "runs": [
+        {
+          "open": 61,
+          "filter": 14,
+          "move": [
+            15,
+            15
+          ]
+        },
+        {
+          "open": 64,
+          "filter": 13,
+          "move": [
+            16,
+            15
+          ]
+        },
+        {
+          "open": 61,
+          "filter": 15,
+          "move": [
+            15,
+            18
+          ]
+        },
+        {
+          "open": 65,
+          "filter": 11,
+          "move": [
+            16,
+            15
+          ]
+        },
+        {
+          "open": 62,
+          "filter": 13,
+          "move": [
+            16,
+            14
+          ]
+        },
+        {
+          "open": 61,
+          "filter": 15,
+          "move": [
+            15,
+            16
+          ]
+        },
+        {
+          "open": 79,
+          "filter": 14,
+          "move": [
+            15,
+            15
+          ]
+        }
+      ]
+    },
+    {
+      "name": "repeated",
+      "bytes": [
+        229376,
+        229376
+      ],
+      "locations": [
+        1,
+        32768
+      ],
+      "ms": {
+        "open": 135,
+        "filter": null,
+        "next": 10
+      },
+      "runs": [
+        {
+          "open": 133,
+          "filter": null,
+          "move": [
+            4
+          ]
+        },
+        {
+          "open": 132,
+          "filter": null,
+          "move": [
+            5
+          ]
+        },
+        {
+          "open": 142,
+          "filter": null,
+          "move": [
+            13
+          ]
+        },
+        {
+          "open": 100,
+          "filter": null,
+          "move": [
+            6
+          ]
+        },
+        {
+          "open": 149,
+          "filter": null,
+          "move": [
+            16
+          ]
+        },
+        {
+          "open": 135,
+          "filter": null,
+          "move": [
+            18
+          ]
+        },
+        {
+          "open": 144,
+          "filter": null,
+          "move": [
+            10
+          ]
+        }
+      ]
+    }
+  ]
+}

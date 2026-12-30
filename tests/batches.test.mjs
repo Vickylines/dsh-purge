@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createHash } from "node:crypto";
-import { chunk, maxSlices, scanBatches } from "../src/scan.mjs";
+import { chunk, firstBlock, initialSlices, maxSlices, scanBatches } from "../src/scan.mjs";
 import { makeList } from "../src/files.mjs";
 import { openFiles } from "../web/streams.mjs";
 
@@ -39,11 +39,35 @@ async function measure(lengths) {
 }
 
 test("the last packet is read exactly once on either side of the limit", async () => {
-  for (const count of [0, 1, maxSlices - 1, maxSlices, maxSlices + 1, 2 * maxSlices, 2 * maxSlices + 3]) {
+  for (const count of [0, 1, initialSlices - 1, initialSlices, initialSlices + 1, maxSlices, initialSlices + maxSlices - 1,
+    initialSlices + maxSlices, initialSlices + maxSlices + 1, 2 * maxSlices, 2 * maxSlices + 3]) {
     const batches = await measure(Array(count).fill(7));
-    assert.equal(batches.length, Math.ceil(count / maxSlices));
+    assert.equal(batches.length, count ? 1 + Math.ceil(Math.max(0, count - initialSlices) / maxSlices) : 0);
     assert.deepEqual(batches.flat().map(item => item.file.index), Array.from({ length: count }, (_, i) => i));
   }
+});
+
+test("mixed batches reuse freed slots and keep large reads within budget", async () => {
+  const sizes = Array(2 * maxSlices).fill(7);
+  sizes[0] = 2 * chunk + 11;
+  sizes[initialSlices] = firstBlock + 1;
+  const groups = await measure(sizes);
+  assert.equal(groups[0].length, initialSlices);
+  assert.ok(groups[0].every(r => r.limit === firstBlock));
+  assert.equal(groups[1][0].offset, firstBlock);
+  assert.equal(groups[1][0].limit, chunk - firstBlock * (initialSlices - 1));
+  assert.equal(groups[1][1].file.index, initialSlices);
+  assert.equal(groups[2][1].file.index, initialSlices);
+  assert.equal(groups[2][1].offset, firstBlock);
+  assert.ok(groups.flat().filter(r => r.file.index === 0).length >= 3);
+});
+
+test("a larger wave can switch back to long streams without losing a block", async () => {
+  const sizes = Array(initialSlices + maxSlices + 17).fill(1);
+  for (let i = initialSlices; i < initialSlices + maxSlices; i++) sizes[i] = firstBlock + i;
+  const groups = await measure(sizes);
+  assert.deepEqual(groups.map(group => group.length), [initialSlices, maxSlices, maxSlices, 17]);
+  assert.ok(groups[2].every(r => r.offset === firstBlock && r.limit === chunk / maxSlices));
 });
 
 test("remaining streams share at most 2 MiB, even when the group shrinks", async () => {

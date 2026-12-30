@@ -1,7 +1,7 @@
 import { parseList } from "../src/files.mjs";
 import { recheck } from "../src/round.mjs";
 import { reviewView, showingRound } from "../src/view.mjs";
-import { readFiles, jsonFile } from "./scan.mjs";
+import { readFiles, jsonFile, sampleList } from "./scan.mjs";
 
 const id = key => document.getElementById(key);
 const count = n => n.toLocaleString("zh-CN");
@@ -39,7 +39,8 @@ export function redelivery({ current, isSample, load, progress, changeFilter, co
     const original = current();
     return load(async signal => {
       const right = kind === "list" ? parseList(await jsonFile(files[0]))
-        : await readFiles(files, kind === "sample" ? "redelivery" : null, data => progress("right", data), signal);
+        : kind === "sample" ? sampleList("redelivery")
+        : await readFiles(files, data => progress("right", data), signal);
       const next = reviewView(recheck(original, right));
       return { next, inPlace: true, notice: "已核对补发版本，沿用 " + count(next.round.inherited.size) + " 个标记。" };
     }, id("recheck"));

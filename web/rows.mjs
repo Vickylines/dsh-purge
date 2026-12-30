@@ -3,6 +3,7 @@ import { size } from "../src/view.mjs";
 
 import { el, labeled, fileInfo } from "./elements.mjs";
 import { eventLine, eventDetail } from "./round-rows.mjs";
+import { addReader } from "./reader.mjs";
 
 function explain(row) {
   if (row.status === "moved") return "两侧各有一份相同内容。文件位置或名称发生变化。";
@@ -77,6 +78,7 @@ export function fileRow(row, state, { onGroup, onReview }) {
     if (open) {
       state.expanded.add(number);
       panel = row.event ? eventDetail(row, state.round.previous) : detail(row, onGroup);
+      addReader(panel, row);
       item.append(panel);
       toggle.setAttribute("aria-controls", panel.id);
     } else {

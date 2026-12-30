@@ -118,19 +118,23 @@ function byContent(files) {
 // length and digest can be displayed as a path change.
 export function compare(left, right) {
   const groups = Object.fromEntries(Object.keys(statuses).map(status => [status, []]));
-  const pending = new Map(right.files.map(file => [file.path, file]));
-  const missing = [];
+  // makeList orders both sides by normalized path. Only files that
+  // remain after this merge need a digest lookup.
+  const missing = [], pending = [];
+  let j = 0;
   for (const before of left.files) {
-    const after = pending.get(before.path);
-    if (!after) {
+    while (j < right.files.length && right.files[j].path < before.path) pending.push(right.files[j++]);
+    const after = right.files[j];
+    if (after?.path !== before.path) {
       missing.push(before);
       continue;
     }
     const same = before.sha256 === after.sha256 && before.bytes === after.bytes;
     groups[same ? "same" : "changed"].push({ before, after });
-    pending.delete(before.path);
+    j++;
   }
-  const old = byContent(missing), incoming = byContent(pending.values());
+  while (j < right.files.length) pending.push(right.files[j++]);
+  const old = byContent(missing), incoming = byContent(pending);
   for (const [id, before] of old) {
     const after = incoming.get(id) ?? [];
     incoming.delete(id);
@@ -150,11 +154,13 @@ export function compare(left, right) {
   for (const [status, group] of Object.entries(groups)) {
     counts[status] = group.length;
     const name = row => (row.before ?? row.after).path;
-    group.sort((a, b) => sorted(name(a), name(b)));
-    for (const row of group) rows.push({
-      ...row, status, number: rows.length + 1,
-      delta: (row.after?.bytes ?? 0) - (row.before?.bytes ?? 0),
-    });
+    if (status === "missing" || status === "added") group.sort((a, b) => sorted(name(a), name(b)));
+    for (const row of group) {
+      row.status = status;
+      row.number = rows.length + 1;
+      row.delta = (row.after?.bytes ?? 0) - (row.before?.bytes ?? 0);
+      rows.push(row);
+    }
   }
   const before = summarize(left), after = summarize(right);
   return { before, after, rows, counts, changes: rows.length - counts.same, delta: after.bytes - before.bytes };

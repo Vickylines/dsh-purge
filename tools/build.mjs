@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseList } from "../src/files.mjs";
+import { samples, sampleFiles } from "../src/demo.mjs";
+import { scanFiles } from "../src/scan.mjs";
 
 const root = new URL("../", import.meta.url);
 const read = async name => (await readFile(new URL(name, root), "utf8")).replaceAll("\r\n", "\n");
@@ -16,14 +18,18 @@ const script = async (entry, plugins, define = {}) => {
 };
 const digest = value => "'sha256-" + createHash("sha256").update(value).digest("base64") + "'";
 
-export async function buildPage(input, plugins = []) {
+export async function buildPage(input, plugins = [], { template = read, precompute = true } = {}) {
   const supplied = input === undefined ? null : parseList(input);
   const [worker, html, css, license] = await Promise.all([
-    script("worker", plugins), read("web/index.html"), read("web/style.css"), read("node_modules/@noble/hashes/LICENSE"),
+    script("worker", plugins), template("web/index.html"), template("web/style.css"), read("node_modules/@noble/hashes/LICENSE"),
   ]);
-  const js = await script("app", plugins, {
-    WORKER_CODE: JSON.stringify(worker), SUPPLIED_LIST: JSON.stringify(supplied),
-  });
+  const values = { WORKER_CODE: JSON.stringify(worker), SUPPLIED_LIST: JSON.stringify(supplied) };
+  if (precompute) {
+    const examples = {};
+    for (const key of Object.keys(samples)) examples[key] = await scanFiles(sampleFiles(key));
+    values.SAMPLE_LISTS = JSON.stringify(examples);
+  }
+  const js = await script("app", plugins, values);
   const policy = [
     "default-src 'none'", "base-uri 'none'", "form-action 'none'", "connect-src 'none'",
     "style-src " + digest(css), "script-src " + digest(js), "worker-src blob:",

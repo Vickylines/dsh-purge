@@ -1,11 +1,11 @@
-import { compare, identity, loadReview, parseList, restoreReview, saveReview } from "./files.mjs";
+import { compare, loadReview, parseList, restoreReview, saveReview } from "./files.mjs";
 
 export const stages = { fresh: "本次出现", revised: "再次变化", stable: "保持原样", ended: "不再单列" };
 const format = "handoff-review/2";
 
-// The sender's list stays fixed. A discrepancy belongs to its original file,
-// or to the extra path in the received folder if there is no original file.
-const anchor = row => row.before ? "L" + row.before.path : "R" + row.after.path;
+// Both rounds share one sender list. Original entries serve as keys by
+// reference. An extra path is a string, so it cannot alias an original.
+const anchor = row => row.before ?? row.after.path;
 
 function candidates(rows) {
   const groups = new Map();
@@ -31,6 +31,12 @@ function changedGroups(last, current) {
   return changed;
 }
 
+// Once anchored to the sender's path, the original is already fixed.
+// Compare only the two receipts. Persisted marks still bind both sides.
+function sameReceipt(a, b) {
+  return a === b || (a && b && a.path === b.path && a.bytes === b.bytes && a.sha256 === b.sha256);
+}
+
 function movedByTarget(rows) {
   return new Map(rows.filter(row => row.status === "moved").map(row => [row.after.path, row]));
 }
@@ -38,7 +44,8 @@ function movedByTarget(rows) {
 function timeline(previous, current) {
   const before = previous.comparison.rows;
   const changed = changedGroups(before, current.rows);
-  const remaining = new Map(before.map(row => [anchor(row), row]));
+  const remaining = new Map();
+  for (const row of before) remaining.set(anchor(row), row);
   const oldMoves = movedByTarget(before), newMoves = movedByTarget(current.rows);
   const groups = { fresh: [], revised: [], stable: [], ended: [] };
   const inherited = new Set();
@@ -57,7 +64,7 @@ function timeline(previous, current) {
     } else {
       const ambiguous = (now.status === "missing" || now.status === "added") &&
         changed.has((now.before ?? now.after).sha256);
-      add(!ambiguous && identity(last) === identity(now) ? "stable" : "revised", last, now);
+      add(!ambiguous && sameReceipt(last.after, now.after) ? "stable" : "revised", last, now);
     }
   }
   for (const last of remaining.values()) add("ended", last, undefined, newMoves.get(last.after.path));
